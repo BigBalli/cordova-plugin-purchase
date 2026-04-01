@@ -1,0 +1,53 @@
+name: Capacitor iOS Build
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '16.2'
+
+      - name: Install dependencies and build TypeScript
+        run: |
+          npm ci
+          npx tsc
+
+      - name: Install Capacitor CLI and create test app
+        run: |
+          npm install -g @capacitor/cli
+          npx @capacitor/create-app test-cap-app --name TestApp --app-id com.test.app
+          cd test-cap-app
+          npm install @capacitor/ios
+          npx cap add ios
+
+      - name: Install plugin
+        run: |
+          cd test-cap-app
+          cp "$GITHUB_WORKSPACE/www/store.js" "$GITHUB_WORKSPACE/capacitor/www/store.js"
+          cp "$GITHUB_WORKSPACE/www/store.d.ts" "$GITHUB_WORKSPACE/capacitor/www/store.d.ts"
+          npm install "$GITHUB_WORKSPACE/capacitor"
+          npx cap sync ios
+
+      - name: Build iOS
+        run: |
+          cd test-cap-app/ios/App
+          xcodebuild build \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
