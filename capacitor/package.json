@@ -19,7 +19,7 @@
     "typescript": "^5.0.0"
   },
   "scripts": {
-    "build": "tsc && rollup -c rollup.config.mjs",
+    "build": "tsc && rollup -c rollup.config.mjs && cp dist/esm/*.d.ts dist/",
     "prepublishOnly": "npm run build"
   },
   "files": [
